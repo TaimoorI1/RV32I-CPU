@@ -18,6 +18,13 @@ class RetireRecord:
     mem_data: int
 
 
+def has_unknown(str):
+    value = str.lower()
+    if ("x" in value or "z" in value):
+        return True
+    else: 
+        return False
+
 def parse_retire_line(line):
     parts = line.split()
 
@@ -36,11 +43,25 @@ def parse_retire_line(line):
     if mem_we_value not in (0,1):
         print("ERROR: MEM_WE IS NOT 0 OR 1")
         sys.exit(1)
-    if (rd_we_value and ("x" in fields["rd_data"] or "X" in fields["rd_data"])):
+    if rd_we_value and has_unknown(fields["rd_data"]):
         print("UNKNOWN RD_DATA", fields["pc"])
         sys.exit(1)
 
+
     instr = int(fields["instr"], 16)
+
+    if mem_we_value and has_unknown(fields["mem_mask"]):
+            print("UNKNOWN MEM_MASK", fields["pc"])
+            sys.exit(1)
+
+    if mem_we_value and has_unknown(fields["mem_data"]):
+            print("UNKNOWN MEM_DATA", fields["pc"])
+            sys.exit(1)
+
+    if (mem_we_value or instr & 0x7F == 0x03) and has_unknown(fields["mem_addr"]):
+            print("UNKNOWN MEM_ADDR", fields["pc"])
+            sys.exit(1)
+        
 
     record = RetireRecord(
         pc=int(fields["pc"], 16),
@@ -439,6 +460,11 @@ with open(sys.argv[2]) as trace_file:
         if instr_name in rd_writing_instructions:
             expected_rd_we = (rd != 0)
 
+        if opcode == 0x03 and expected_addr != record.mem_addr:
+            print("ADDR MISMATCH")
+            print("expected:", hex(expected_addr))
+            print("actual:  ", hex(record.mem_addr))
+            sys.exit(1)
 
         if expected_next_pc != record.next_pc:
             print("NEXT_PC MISMATCH")
