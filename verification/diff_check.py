@@ -36,7 +36,10 @@ def parse_retire_line(line):
     if mem_we_value not in (0,1):
         print("ERROR: MEM_WE IS NOT 0 OR 1")
         sys.exit(1)
-
+    if (rd_we_value and ("x" in fields["rd_data"] or "X" in fields["rd_data"])):
+        print("UNKNOWN RD_DATA", fields["pc"])
+        sys.exit(1)
+    
 
     record = RetireRecord(
         pc=int(fields["pc"], 16),
