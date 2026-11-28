@@ -39,7 +39,8 @@ def parse_retire_line(line):
     if (rd_we_value and ("x" in fields["rd_data"] or "X" in fields["rd_data"])):
         print("UNKNOWN RD_DATA", fields["pc"])
         sys.exit(1)
-    
+
+    instr = int(fields["instr"], 16)
 
     record = RetireRecord(
         pc=int(fields["pc"], 16),
@@ -48,12 +49,12 @@ def parse_retire_line(line):
 
         rd_we=bool(rd_we_value),
         rd=int(fields["rd"], 16),
-        rd_data=int(fields["rd_data"], 16),
+        rd_data=int(fields["rd_data"], 16) if (rd_we_value == 1) else 0,
 
         mem_we=bool(mem_we_value),
-        mem_mask=int(fields["mem_mask"], 16),
-        mem_addr=int(fields["mem_addr"], 16),
-        mem_data=int(fields["mem_data"], 16),
+        mem_mask=int(fields["mem_mask"], 16) if mem_we_value else 0,
+        mem_addr=int(fields["mem_addr"], 16) if (mem_we_value or instr & 0x7F == 0x03) else 0,
+        mem_data=int(fields["mem_data"], 16) if mem_we_value else 0
     )
 
     return record
