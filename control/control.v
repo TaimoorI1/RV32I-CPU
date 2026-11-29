@@ -11,6 +11,8 @@ module control (
     output reg branch,
     output reg jump,
     output reg jump_reg,
+    output reg uses_rs1,
+    output reg uses_rs2,
     output reg illegal
 );
 
@@ -23,12 +25,16 @@ always @(*) begin
     branch = 1'b0;
     jump = 1'b0;
     jump_reg = 1'b0;
+    uses_rs1 = 1'b0;
+    uses_rs2 = 1'b0;
     illegal = 1'b0;
 
    case (opcode)
         7'b0110011 : begin
             // signals true for all R-type operations
             alu_src = 1'b0;
+            uses_rs1 = 1'b1;
+            uses_rs2 = 1'b1;
             case (funct7) 
                 7'b0000000 : begin
                     // signals true for all R-type operations with funct7 = 7'b0000000
@@ -66,6 +72,7 @@ always @(*) begin
         end
 
         7'b0010011 : begin
+            uses_rs1 = 1'b1;
             case (funct3)
                 3'b000 : begin reg_write = 1'b1; alu_src = 1'b1; alu_control = 4'b0000; end // ADDI
                 3'b111 : begin reg_write = 1'b1; alu_src = 1'b1; alu_control = 4'b0010; end // ANDI
@@ -103,6 +110,7 @@ always @(*) begin
         end
 
         7'b0000011 : begin // load operations 
+            uses_rs1 = 1'b1;
             case (funct3)
 
                 3'b000 : begin // lb
@@ -151,6 +159,8 @@ always @(*) begin
         
 
         7'b0100011 : begin // store operations
+            uses_rs1 = 1'b1;
+            uses_rs2 = 1'b1;
             case (funct3)
                 3'b000 : begin // sb
                     reg_write = 1'b0;
@@ -182,6 +192,8 @@ always @(*) begin
             
 
         7'b1100011 : begin // B-type operations
+            uses_rs1 = 1'b1;
+            uses_rs2 = 1'b1;
             case (funct3)
                 3'b000, // beq
                 3'b001, // bne
@@ -212,6 +224,7 @@ always @(*) begin
         end
 
         7'b1100111 : begin // JALR 
+            uses_rs1 = 1'b1;
             if (funct3 == 3'b000) begin
                 reg_write = 1'b1;
                 alu_src = 1'b1;

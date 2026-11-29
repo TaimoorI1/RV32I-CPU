@@ -19,6 +19,11 @@ module retire_pipe_tb;
 
     wire [31:0] retire_next_pc;
 
+    integer cycle_count;
+    integer retire_count;
+    integer stall_count;
+    reg completed;
+
     cpu_pipe dut (
         .clk(clk),
         .reset(reset),
@@ -46,8 +51,13 @@ module retire_pipe_tb;
     initial begin
         reset = 1;
 
+        cycle_count = '0;
+        retire_count = '0;
+        stall_count = '0;
+        completed = '0;
+
         dut.dmem_inst.storage[6] = 32'h80F27F01;
-        $readmemh("programs/asm/cpu_tb.hex", dut.fetch_inst.imem_inst.mem);
+        $readmemh("programs/asm/hazard_tb.hex", dut.fetch_inst.imem_inst.mem);
 
         @(posedge clk);
         #1 reset = 0;
@@ -73,11 +83,26 @@ module retire_pipe_tb;
                     retire_mem_addr,
                     retire_mem_wdata
                 );
-            
+
+                if (retire_valid && !completed) retire_count = retire_count + 1;
+                if (!completed && retire_pc == retire_next_pc) begin
+                    completed = 1;
+
+                    $display("Cycles: %0d", cycle_count);
+                    $display("Instructions: %0d", retire_count);
+                    $display("Stalls: %0d", stall_count);
+                    $display("CPI: %0.3f", $itor(cycle_count) / $itor(retire_count));
+
+                end     
                 
             end
+    end
 
-
+    always @(posedge clk) begin
+        if (reset != 1 && completed != 1) begin
+            cycle_count = cycle_count + 1;
+            if (dut.stall) stall_count = stall_count + 1;
+        end
     end
 
 endmodule

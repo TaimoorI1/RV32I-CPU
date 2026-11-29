@@ -3,6 +3,9 @@
 
 _start:
 
+    addi x8, x0, 10
+    addi x9, x0, 8
+
     addi x10, x0, 75
     add x0, x0, x0
     add x0, x0, x0

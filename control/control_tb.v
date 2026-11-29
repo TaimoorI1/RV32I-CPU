@@ -12,6 +12,8 @@ wire [2:0] wb_select;
 wire branch;
 wire jump;
 wire jump_reg;
+wire uses_rs1;
+wire uses_rs2;
 wire illegal;
 
 integer op_i;
@@ -34,6 +36,8 @@ control dut (
     .branch(branch),
     .jump(jump),
     .jump_reg(jump_reg),
+    .uses_rs1(uses_rs1),
+    .uses_rs2(uses_rs2),
     .illegal(illegal)
 );
 
@@ -47,6 +51,8 @@ task check;
     input exp_branch;
     input exp_jump;
     input exp_jump_reg;
+    input exp_uses_rs1;
+    input exp_uses_rs2;
     input exp_illegal;
     begin
         tests = tests + 1;
@@ -59,13 +65,15 @@ task check;
               branch === exp_branch &&
               jump === exp_jump &&
               jump_reg === exp_jump_reg && 
+              uses_rs1 === exp_uses_rs1 &&
+              uses_rs2 === exp_uses_rs2 &&
               illegal === exp_illegal
             )) begin
 
             errors = errors + 1;
 
             $display(
-                "FAIL: opcode=%b funct3=%b funct7=%b | got ctrl=%b src=%b wr=%b se=%b m2r=%b br=%b j=%b jr=%b illegal=%b | expected ctrl=%b src=%b wr=%b se=%b m2r=%b br=%b j=%b jr=%b illegal=%b",
+                "FAIL: opcode=%b funct3=%b funct7=%b | got ctrl=%b src=%b wr=%b se=%b m2r=%b br=%b j=%b jr=%b r1=%b r2=%b illegal=%b | expected ctrl=%b src=%b wr=%b se=%b m2r=%b br=%b j=%b jr=%b r1=%b r2=%b illegal=%b",
                 opcode,
                 funct3,
                 funct7,
@@ -77,6 +85,8 @@ task check;
                 branch,
                 jump,
                 jump_reg,
+                uses_rs1,
+                uses_rs2,
                 illegal,
                 exp_alu_control,
                 exp_alu_src,
@@ -86,6 +96,8 @@ task check;
                 exp_branch,
                 exp_jump,
                 exp_jump_reg,
+                exp_uses_rs1,
+                exp_uses_rs2,
                 exp_illegal
             );
         end
@@ -187,7 +199,7 @@ initial begin
     funct3 = 3'b000;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
 
     // SUB
@@ -195,35 +207,35 @@ initial begin
     funct3 = 3'b000;
     funct7 = 7'b0100000;
     #1;
-    check(4'b0001, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // AND
     opcode = 7'b0110011;
     funct3 = 3'b111;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0010, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0010, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // OR
     opcode = 7'b0110011;
     funct3 = 3'b110;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0011, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0011, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // XOR
     opcode = 7'b0110011;
     funct3 = 3'b100;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0100, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0100, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // SLT
     opcode = 7'b0110011;
     funct3 = 3'b010;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0101, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0101, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
 
     // SLL
@@ -231,189 +243,189 @@ initial begin
     funct3 = 3'b001;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0110, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0110, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // SRL
     opcode = 7'b0110011;
     funct3 = 3'b101;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0111, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0111, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // SRA
     opcode = 7'b0110011;
     funct3 = 3'b101;
     funct7 = 7'b0100000;
     #1;
-    check(4'b1000, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b1000, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // SLTU
     opcode = 7'b0110011;
     funct3 = 3'b011;
     funct7 = 7'b0000000;
     #1;
-    check(4'b1100, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b1100, 1'b0, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // ADDI
     opcode = 7'b0010011;
     funct3 = 3'b000;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // ANDI
     opcode = 7'b0010011;
     funct3 = 3'b111; 
     funct7 = 7'b1111000; // arbitrary 7 bits since ANDI ignores these
     #1; 
-    check(4'b0010, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0010, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // ORI
     opcode = 7'b0010011;
     funct3 = 3'b110;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0011, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0011, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // XORI
     opcode = 7'b0010011;
     funct3 = 3'b100;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0100, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0100, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // SLTI
     opcode = 7'b0010011;
     funct3 = 3'b010;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0101, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0101, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // SLLI
     opcode = 7'b0010011;
     funct3 = 3'b001;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0110, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0110, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // SRLI
     opcode = 7'b0010011;
     funct3 = 3'b101;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0111, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0111, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // SRAI
     opcode = 7'b0010011;
     funct3 = 3'b101;
     funct7 = 7'b0100000;
     #1;
-    check(4'b1000, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b1000, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // SLTIU
     opcode = 7'b0010011;
     funct3 = 3'b011;
     funct7 = 7'b0000000;
     #1;
-    check(4'b1100, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b1100, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // LB
     opcode = 7'b0000011;
     funct3 = 3'b000;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // LH
     opcode = 7'b0000011;
     funct3 = 3'b001;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // LW
     opcode = 7'b0000011;
     funct3 = 3'b010;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // LBU
     opcode = 7'b0000011;
     funct3 = 3'b100;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // LHU
     opcode = 7'b0000011;
     funct3 = 3'b101;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b0);
 
     // SB
     opcode = 7'b0100011;
     funct3 = 3'b000;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // SH
     opcode = 7'b0100011;
     funct3 = 3'b001;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // SW
     opcode = 7'b0100011;
     funct3 = 3'b010;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b1, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b1, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // BEQ
     opcode = 7'b1100011;
     funct3 = 3'b000;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // BNE
     opcode = 7'b1100011;
     funct3 = 3'b001;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // BLT
     opcode = 7'b1100011;
     funct3 = 3'b100;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // BGE
     opcode = 7'b1100011;
     funct3 = 3'b101;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // BLTU
     opcode = 7'b1100011;
     funct3 = 3'b110;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
     // BGEU
     opcode = 7'b1100011;
     funct3 = 3'b111;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b0);
+    check(4'b0001, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0);
 
 
     // SLLI with illegal funct7; shift encodings require instr[31:25] = 0000000
@@ -421,56 +433,56 @@ initial begin
     funct3 = 3'b001;
     funct7 = 7'b0100000;   
     #1;
-    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1);
+    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b1);
 
     // Legal JAL
     opcode = 7'b1101111;
     funct3 = 3'b111;
     funct7 = 7'b0110100; 
     #1;
-    check(4'b0000, 1'b0, 1'b1, 1'b0, 2'b10, 1'b0, 1'b1, 1'b0, 1'b0);
+    check(4'b0000, 1'b0, 1'b1, 1'b0, 2'b10, 1'b0, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0);
 
     // Legal JALR
     opcode = 7'b1100111;
     funct3 = 3'b000;
     funct7 = 7'b0110100; 
     #1;
-    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b10, 1'b0, 1'b1, 1'b1, 1'b0);
+    check(4'b0000, 1'b1, 1'b1, 1'b0, 2'b10, 1'b0, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0);
 
      // Illegal JALR
     opcode = 7'b1100111;
     funct3 = 3'b100; // funct3 must be 3'b000
     funct7 = 7'b0110100; 
     #1;
-    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1);
+    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, 1'b1);
 
     // LUI
     opcode = 7'b0110111;
     funct3 = 3'b000; // irrelevant
     funct7 = 7'b0000000;  // irrelevant
     #1;
-    check(4'b0000, 1'b0, 1'b1, 1'b0, 3'b011, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b0, 1'b1, 1'b0, 3'b011, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
 
     // AUIPC
     opcode = 7'b0010111;
     funct3 = 3'b000; // irrelevant
     funct7 = 7'b0000000;  // irrelevant
     #1;
-    check(4'b0000, 1'b0, 1'b1, 1'b0, 3'b100, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b0, 1'b1, 1'b0, 3'b100, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
 
     // R-type funct7=0100000 with funct3 that is neither SUB (000) nor SRA (101)
     opcode = 7'b0110011;
     funct3 = 3'b001;     
     funct7 = 7'b0100000;
     #1;
-    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1);
+    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b1);
 
     // FENCE
     opcode = 7'b0001111;
     funct3 = 3'b000;     
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0);
+    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
     
 
     // MUL: valid M-extension instruction, unsupported by current core
@@ -478,14 +490,14 @@ initial begin
     funct3 = 3'b000;
     funct7 = 7'b0000001;
     #1;
-    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1);
+    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1, 1'b1, 1'b1);
 
     // Garbage opcode
     opcode = 7'b1111111;
     funct3 = 3'b000;
     funct7 = 7'b0000000;
     #1;
-    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b1);
+    check(4'b0000, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1);
 
     for (op_i = 0; op_i < 128; op_i = op_i + 1) begin
         for (f3_i = 0; f3_i < 8; f3_i = f3_i + 1) begin

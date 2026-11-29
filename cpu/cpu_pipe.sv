@@ -118,6 +118,8 @@ wire [31:0] jalr_target;
 wire [31:0] load_data;
 wire load_misaligned;
 wire branch_taken;
+wire uses_rs1;
+wire uses_rs2;
 
 ifid_t ifid;
 idex_t idex;
@@ -144,7 +146,7 @@ logic flush;
 assign flush = redirect_valid;
 
 logic stall;
-assign stall = idex.valid && idex.reg_write && idex.rd != 0 && (idex.rd == rs1 || idex.rd == rs2);
+assign stall = idex.valid && idex.reg_write && idex.rd != 0 && ((uses_rs1 && idex.rd == rs1) || (uses_rs2 && idex.rd == rs2));
 
 
 // PC sends byte address to imem, imem outputs the instruction
@@ -242,6 +244,8 @@ control control_inst (
     .branch(branch),
     .jump(jump),
     .jump_reg(jump_reg),
+    .uses_rs1(uses_rs1),
+    .uses_rs2(uses_rs2),
     .illegal(illegal)
 );
 
