@@ -182,9 +182,17 @@ iverilog -g2012 -o retire_pipe_test \
     dmem/load_formatter.v \
     branch/branch_unit.v
 
-vvp retire_pipe_test > retire_pipe_trace.txt || failed=1
+# Test 12: full CPU program
+PROGRAM=programs/asm/cpu_tb.hex
 
-python3 verification/diff_check.py programs/asm/cpu_tb.hex retire_pipe_trace.txt || failed=1
+vvp retire_pipe_test +program="$PROGRAM" > retire_pipe_trace.txt || failed=1
+python3 verification/diff_check.py "$PROGRAM" retire_pipe_trace.txt || failed=1
+
+# Test 13: directed hazard program
+PROGRAM=programs/asm/hazard_tb.hex
+
+vvp retire_pipe_test +program="$PROGRAM" > hazard_pipe_trace.txt || failed=1
+python3 verification/diff_check.py "$PROGRAM" hazard_pipe_trace.txt || failed=1
 
 echo "pipeline trace check done"
 

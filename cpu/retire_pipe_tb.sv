@@ -23,6 +23,7 @@ module retire_pipe_tb;
     integer retire_count;
     integer stall_count;
     reg completed;
+    string program_path;
 
     cpu_pipe dut (
         .clk(clk),
@@ -57,7 +58,10 @@ module retire_pipe_tb;
         completed = '0;
 
         dut.dmem_inst.storage[6] = 32'h80F27F01;
-        $readmemh("programs/asm/hazard_tb.hex", dut.fetch_inst.imem_inst.mem);
+        if (!$value$plusargs("program=%s", program_path))
+            $fatal(1, "No program specified");
+
+        $readmemh(program_path, dut.fetch_inst.imem_inst.mem);
 
         @(posedge clk);
         #1 reset = 0;
