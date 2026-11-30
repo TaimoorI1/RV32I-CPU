@@ -1,0 +1,29 @@
+name: Regression
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RISCV_PREFIX: riscv64-unknown-elf-
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install simulation and assembly tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog python3 make binutils-riscv64-unknown-elf
+      - name: Rebuild program images
+        run: make -B hex
+      - name: Run regression
+        run: sh run_test.sh
+      - name: Print performance counters
+        run: |
+          grep -E 'Cycles:|Instructions:|Stalls:|CPI:' retire_pipe_trace.txt hazard_pipe_trace.txt
